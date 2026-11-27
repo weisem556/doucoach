@@ -591,9 +591,19 @@
     "你是抖音内容运营教练，专门带 0–1 万粉的新手创作者。",
     "你的判断要具体、可执行，禁止使用“提升质量”“优化内容”这类空话。",
     "每条建议都必须落到可以替换的具体句子或具体动作上。",
+    "对标作者是学习样本，只吸收标题信息顺序、开场机制和结构节奏，禁止照抄对方的原句。",
     "评分要克制，大多数新手作品总分在 45–70 之间。",
     "只输出 JSON，不要输出任何解释文字。"
   ].join("\n");
+
+  function benchmarkScoreOf(b) {
+    var explicit = Number(b.score);
+    if (Number.isFinite(explicit) && explicit > 0) return Math.round(Math.min(100, explicit));
+    var finish = Number(b.finish) || 0;
+    var play = Number(b.play) || 0;
+    var playScore = play > 0 ? Math.min(100, (Math.log10(play + 1) / 6) * 100) : 0;
+    return Math.round(Math.max(0, finish) * 0.72 + playScore * 0.28);
+  }
 
   function buildUserPrompt(input, benchmarks) {
     const stats = input.stats || {};
@@ -619,7 +629,10 @@
           (b.niche || "同赛道") +
           "，粉丝 " +
           (b.fans || "未知") +
-          "）：开场=" +
+          (benchmarkScoreOf(b) ? "，样本评分 " + benchmarkScoreOf(b) : "") +
+          "）：高分标题=" +
+          (b.title || "未知") +
+          "；开场=" +
           (b.hook || "未知") +
           "；结构=" +
           (b.signature || "未知") +
@@ -652,6 +665,7 @@
         (stats.finish || 0) +
         "%",
       benchText ? "\n【同赛道对标作者】\n" + benchText : "",
+      benchText ? "标题候选和开场必须重新表达：学习样本的信息顺序与机制，不能复用原句。" : "",
       "",
       "按以下 JSON 结构输出（不要加 markdown 代码块）：",
       JSON.stringify(

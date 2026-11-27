@@ -539,7 +539,11 @@
     var usedAi = false;
     if (aiReady() && !forceLocal) {
       try {
-        analysis = await Engine.aiAnalyze(input, state.settings, state.benchmarks);
+        var aiPeers = state.benchmarks.filter(function (b) {
+          return b.niche === input.niche;
+        });
+        if (!aiPeers.length) aiPeers = state.benchmarks.slice();
+        analysis = await Engine.aiAnalyze(input, state.settings, rankedBenchmarks(aiPeers).slice(0, 5));
         usedAi = true;
       } catch (err) {
         toast("AI 调用失败，已回退本地评分：" + (err && err.message ? err.message : "未知错误"), "err");
@@ -753,6 +757,9 @@
           .join("") +
         "</div></div>";
     }
+
+    var publishKit = buildBenchPublishKit(input, a);
+    if (publishKit) html += publishKitHtml(publishKit);
 
     if (a.tags && a.tags.length) {
       html +=
@@ -1144,6 +1151,25 @@
       lines.push("· " + t);
     });
     lines.push("");
+    var kit = buildBenchPublishKit(report.input, a);
+    if (kit) {
+      lines.push("— 高分作者发布包 —");
+      lines.push("标题：" + kit.title);
+      lines.push("第一句：" + kit.hook);
+      lines.push("主体：" + kit.structure);
+      lines.push("收尾：" + kit.close);
+      lines.push("发布前：" + kit.check);
+      lines.push(
+        "参考样本：" +
+          kit.peers
+            .map(function (b) {
+              return b.name + (benchmarkScore(b) ? " " + benchmarkScore(b) + "分" : "");
+            })
+            .join("、") +
+          "。只学结构，不照抄原句。"
+      );
+      lines.push("");
+    }
     lines.push("— 话题 —");
     lines.push(a.tags.join(" "));
     lines.push("");
@@ -1520,6 +1546,25 @@
 
   /* ---------------- 对标 ---------------- */
 
+  function benchmarkScore(b) {
+    var explicit = clamp(num(b.score), 0, 100);
+    if (explicit) return Math.round(explicit);
+    var finish = clamp(num(b.finish), 0, 100);
+    var play = Math.max(0, num(b.play));
+    var playScore = play ? clamp((Math.log10(play + 1) / 6) * 100, 0, 100) : 0;
+    return finish || playScore ? Math.round(finish * 0.72 + playScore * 0.28) : 0;
+  }
+
+  function rankedBenchmarks(peers) {
+    return (peers || []).slice().sort(function (a, b) {
+      return (
+        benchmarkScore(b) - benchmarkScore(a) ||
+        num(b.play) - num(a.play) ||
+        num(b.finish) - num(a.finish)
+      );
+    });
+  }
+
   function addBenchmark() {
     var name = $("#bName").value.trim();
     if (!name) {
@@ -1532,6 +1577,8 @@
       name: name,
       niche: $("#bNiche").value,
       fans: $("#bFans").value.trim(),
+      score: clamp(num($("#bScore").value), 0, 100),
+      title: $("#bTitle").value.trim(),
       signature: $("#bSignature").value.trim(),
       hook: $("#bHook").value.trim(),
       strength: $("#bStrength").value.trim(),
@@ -1541,7 +1588,7 @@
     };
     state.benchmarks.unshift(bench);
     save();
-    ["#bName", "#bFans", "#bSignature", "#bHook", "#bStrength", "#bPlay", "#bFinish"].forEach(function (s) {
+    ["#bName", "#bFans", "#bScore", "#bTitle", "#bSignature", "#bHook", "#bStrength", "#bPlay", "#bFinish"].forEach(function (s) {
       $(s).value = "";
     });
     renderBench();
@@ -1564,7 +1611,9 @@
             '<div class="bench-card">' +
             '<button class="bench-del" data-del="' + esc(b.id) + '" aria-label="删除">×</button>' +
             "<strong>" + esc(b.name) + "</strong>" +
-            '<div class="bench-sub">' + esc(b.niche) + " · 粉丝 " + esc(b.fans || "未知") + "</div>" +
+            '<div class="bench-sub">' + esc(b.niche) + " · 粉丝 " + esc(b.fans || "未知") +
+            (benchmarkScore(b) ? " · 样本 " + benchmarkScore(b) + " 分" : "") + "</div>" +
+            (b.title ? '<div class="bench-title-ref">标题样本：' + esc(b.title) + "</div>" : "") +
             (b.signature ? '<p class="bench-sig">' + esc(b.signature) + "</p>" : "") +
             (tags.length
               ? '<div class="bench-tags">' + tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>"
@@ -1587,6 +1636,7 @@
     });
 
     renderCompare();
+    if (state.lastReport) renderReport(state.lastReport);
   }
 
   function renderCompare() {
@@ -1620,6 +1670,7 @@
       return b.niche === base.niche;
     });
     if (!peers.length) peers = state.benchmarks.slice(0, 3);
+    peers = rankedBenchmarks(peers);
 
     var myStats = mine ? latestStats(mine) : base.stats || {};
     var withData = peers.filter(function (b) {
@@ -1669,7 +1720,9 @@
         '<span class="gap-label">' + esc(b.name) + "</span>" +
         '<div><div class="bench-sig" style="-webkit-line-clamp:2;margin:0">' +
         esc(b.signature || b.hook || b.strength || "未填写结构描述") +
-        '</div><div class="bench-sub">开场：' + esc(b.hook || "未填") +
+        '</div><div class="bench-sub">' +
+        (benchmarkScore(b) ? "样本 " + benchmarkScore(b) + " 分 · " : "") +
+        "开场：" + esc(b.hook || "未填") +
         " · 强项：" + esc(b.strength || "未填") + "</div></div></div>"
       );
     });
@@ -1683,6 +1736,9 @@
 
     var actions = [];
     peers.forEach(function (b) {
+      if (b.title && actions.length < 3) {
+        actions.push("拆解「" + shorten(b.title, 26) + "」的信息顺序，换成你的主题重写标题。");
+      }
       if (b.hook && actions.length < 3) {
         actions.push("把「" + b.hook + "」这种开场放到你下一条的第一个镜头，只测 3 秒留存。");
       }
@@ -1717,6 +1773,62 @@
       '<div class="gap-bars"><div class="gap-bar"><i style="width:' + mw.toFixed(1) + '%"></i></div>' +
       '<div class="gap-bar small"><i style="width:' + pw.toFixed(1) + '%"></i></div></div>' +
       '<div class="gap-val"><div>' + myText + "</div><div>" + peerText + "</div></div></div>"
+    );
+  }
+
+  function benchGoalClose(goal) {
+    if (goal === "完播") return "不要总结，留一个下一条才回答的问题，减少观众中途退出。";
+    if (goal === "互动") return "抛一个二选一问题，让评论成本降到最低。";
+    if (goal === "转化") return "只给一个明确动作：进主页、评论关键词或私信咨询。";
+    return "问一个目标观众会回答的问题，并预告下一条内容，给出关注理由。";
+  }
+
+  function buildBenchPublishKit(input, analysis) {
+    var peers = state.benchmarks.filter(function (b) {
+      return b.niche === input.niche;
+    });
+    if (!peers.length) peers = state.benchmarks.slice();
+    peers = rankedBenchmarks(
+      peers.filter(function (b) {
+        return b.title || b.hook || b.signature || b.strength;
+      })
+    ).slice(0, 3);
+    if (!peers.length) return null;
+
+    var lead = peers[0];
+    var titles = analysis.titles || [];
+    var hooks = analysis.hooks || [];
+    var actions = analysis.nextActions || [];
+    return {
+      peers: peers,
+      lead: lead,
+      score: benchmarkScore(lead),
+      title: titles[0] || input.title || "围绕这条作品的核心结论重写标题",
+      hook: hooks[0] || lead.hook || "第一句先说结论、冲突或损失，不要自我介绍",
+      structure: lead.signature || lead.strength || "按「结论 → 证据 → 一个动作」重排主体",
+      close: benchGoalClose(input.goal),
+      check: actions[0] || "发布前只改一个变量，并记录 3 秒留存与完播率。"
+    };
+  }
+
+  function publishKitHtml(kit) {
+    var refs = kit.peers
+      .map(function (b) {
+        return esc(b.name) + (benchmarkScore(b) ? " " + benchmarkScore(b) + " 分" : "");
+      })
+      .join(" · ");
+    return (
+      '<div class="rsec bench-publish">' +
+      '<div class="rsec-title">BENCH / 高分作者发布包</div>' +
+      '<div class="publish-kit">' +
+      '<div class="publish-row"><span class="publish-k">标题</span><p>' + esc(kit.title) + "</p></div>" +
+      '<div class="publish-row"><span class="publish-k">第一句</span><p>' + esc(kit.hook) + "</p></div>" +
+      '<div class="publish-row"><span class="publish-k">主体</span><p>' + esc(kit.structure) + "</p></div>" +
+      '<div class="publish-row"><span class="publish-k">收尾</span><p>' + esc(kit.close) + "</p></div>" +
+      '<div class="publish-row"><span class="publish-k">发布前</span><p>' + esc(kit.check) + "</p></div>" +
+      "</div>" +
+      '<p class="bench-learn-note">参考样本：' + refs + "。只抽标题信息顺序与发布结构，表达必须按你的主题重写。</p>" +
+      "</div>"
     );
   }
 
@@ -2434,6 +2546,8 @@
         name: "阿May拆解室",
         niche: "知识口播",
         fans: "8.6w",
+        score: 86,
+        title: "别再瞎剪了：前 3 秒没留住人，问题其实在这里",
         signature: "反常识结论 + 3 个对比镜头 + 一句呛人的收尾，时长稳定在 35 秒。",
         hook: "先否定观众的默认做法",
         strength: "节奏剪辑和结论前置",
@@ -2446,6 +2560,8 @@
         name: "老周讲职场",
         niche: "知识口播",
         fans: "12.4w",
+        score: 82,
+        title: "为什么你越努力做视频，反而越没有人看？",
         signature: "用一个真实案例讲完一个观点，全程白板手写，最后留一个问题。",
         hook: "直接甩结果，再倒叙原因",
         strength: "选题贴近痛点",

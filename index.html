@@ -368,7 +368,7 @@
               <span class="field-label">作者名称</span>
               <input id="bName" type="text" placeholder="如 阿May的护肤笔记" />
             </label>
-            <div class="field-row">
+            <div class="field-row three">
               <label class="field">
                 <span class="field-label">赛道</span>
                 <select id="bNiche">
@@ -389,9 +389,17 @@
                 <span class="field-label">粉丝量</span>
                 <input id="bFans" type="text" placeholder="如 12.4w" />
               </label>
+              <label class="field">
+                <span class="field-label">代表作文案评分</span>
+                <input id="bScore" type="number" min="0" max="100" placeholder="如 86" />
+              </label>
             </div>
             <label class="field">
-              <span class="field-label">代表作 / 反复出现的结构</span>
+              <span class="field-label">高分标题</span>
+              <input id="bTitle" type="text" placeholder="贴一个点开率高的标题，用来学信息顺序" />
+            </label>
+            <label class="field">
+              <span class="field-label">发布结构 / 可复用模板</span>
               <textarea id="bSignature" rows="4" placeholder="例：永远是「反常识结论 + 3 个对比镜头 + 一句呛人的收尾」，时长 35 秒左右。"></textarea>
             </label>
             <div class="field-row">
@@ -415,7 +423,7 @@
               </label>
             </div>
             <button class="btn primary full" id="btnAddBench">加入对标库</button>
-            <p class="mode-hint">建议存 3–5 个同量级作者。粉丝差 10 倍以上的，参考价值会打折。</p>
+            <p class="mode-hint">建议存 3–5 个同量级作者，优先拆 80 分以上的代表作。只学标题顺序与发布结构，不照抄原句。</p>
           </div>
 
           <div class="bench-right">
