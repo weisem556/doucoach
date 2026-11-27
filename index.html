@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DouCoach · 抖音内容教练</title>
+<meta name="description" content="给新手创作者的抖音作品诊断台：评分、改写建议、改动跟进与同赛道对标。" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span>
+      </div>
+      <div class="brand-text">
+        <strong>DOUCOACH</strong>
+        <span>抖音内容教练</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-item active" data-view="diagnose">
+        <span class="nav-idx">01</span>
+        <span class="nav-label">诊断台</span>
+      </button>
+      <button class="nav-item" data-view="track">
+        <span class="nav-idx">02</span>
+        <span class="nav-label">改动跟进</span>
+      </button>
+      <button class="nav-item" data-view="persona">
+        <span class="nav-idx">03</span>
+        <span class="nav-label">人物蒸馏</span>
+      </button>
+      <button class="nav-item" data-view="bench">
+        <span class="nav-idx">04</span>
+        <span class="nav-label">对标作者</span>
+      </button>
+      <button class="nav-item" data-view="camp">
+        <span class="nav-idx">05</span>
+        <span class="nav-label">新手营</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <button class="btn ghost full" id="btnSettings">AI 接口配置</button>
+      <div class="rail-mini">
+        <button class="linkbtn" id="btnExport">导出数据</button>
+        <button class="linkbtn" id="btnImport">导入</button>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden />
+      </div>
+      <p class="rail-hint" id="railHint">本地评分模式 · 无需 Key</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="viewTitle">作品诊断台</h1>
+        <p id="viewSub">粘贴文案或口播脚本，拿到一份能直接照着改的体检报告。</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="aiStatus"><i></i>本地评分</span>
+        <button class="btn ghost" id="btnQuickNew">清空重填</button>
+      </div>
+    </header>
+
+    <div class="views">
+      <!-- ============ 01 诊断台 ============ -->
+      <section class="view" id="view-diagnose">
+        <div class="diag-grid">
+          <div class="diag-side">
+          <div class="card composer">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">INPUT / 01</span>
+                <h2>作品素材</h2>
+              </div>
+              <span class="chip" id="charChip">0 字</span>
+            </div>
+
+            <div class="upload-zone" id="videoZone" role="button" tabindex="0">
+              <input type="file" id="videoFile" accept="video/*" hidden />
+              <div class="uz-icon" aria-hidden="true"><span></span></div>
+              <div class="uz-text">
+                <strong>上传视频，自动识别文案</strong>
+                <span>拖进来或点击选择 · MP4 / MOV / WEBM · 建议不超过 200MB</span>
+              </div>
+              <span class="uz-act">选择视频</span>
+            </div>
+
+            <div class="video-panel" id="videoPanel" hidden>
+              <div class="vpl-head">
+                <div class="vpl-name" id="videoName"></div>
+                <span class="chip" id="videoState">读取中</span>
+              </div>
+              <div class="frames" id="videoFrames"></div>
+              <div class="vpl-meta" id="videoMeta"></div>
+              <div class="vpl-actions">
+                <button class="linkbtn" id="btnRetranscribe" type="button">重新识别文案</button>
+                <button class="linkbtn danger" id="btnClearVideo" type="button">移除视频</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="field-label">文案 / 口播脚本 <em>必填</em></span>
+              <textarea id="inScript" rows="9" placeholder="把你这条视频的口播稿、字幕或文案原样贴进来。
+
+示例：
+别再瞎剪了。我拿 3 条同赛道视频做了对比，完播率差 3 倍，问题全在前 3 秒。
+第一条开口就自我介绍 —— 观众划走了。
+第二条先说结果……"></textarea>
+            </label>
+
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">视频标题</span>
+                <input id="inTitle" type="text" placeholder="可选，发布时用的标题" />
+              </label>
+              <label class="field">
+                <span class="field-label">分享链接</span>
+                <input id="inLink" type="url" placeholder="可选，仅作存档" />
+              </label>
+            </div>
+
+            <div class="field-row three">
+              <label class="field">
+                <span class="field-label">赛道</span>
+                <select id="inNiche">
+                  <option>知识口播</option>
+                  <option>美妆护肤</option>
+                  <option>美食探店</option>
+                  <option>剧情搞笑</option>
+                  <option>穿搭时尚</option>
+                  <option>母婴育儿</option>
+                  <option>健身运动</option>
+                  <option>数码测评</option>
+                  <option>生活 vlog</option>
+                  <option>职场成长</option>
+                  <option>其他</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">时长（秒）</span>
+                <input id="inDuration" type="number" min="1" max="600" placeholder="如 45" />
+              </label>
+              <label class="field">
+                <span class="field-label">目标动作</span>
+                <select id="inGoal">
+                  <option>涨粉</option>
+                  <option>完播</option>
+                  <option>互动</option>
+                  <option>转化</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label">评审视角 <em>可选</em></span>
+              <select id="inPersona">
+                <option value="">默认教练视角</option>
+              </select>
+            </label>
+
+            <details class="stats-block">
+              <summary>已有数据？填进来可以算真实差距</summary>
+              <div class="stats-grid">
+                <label class="field"><span class="field-label">播放</span><input id="stPlay" type="number" min="0" placeholder="0" /></label>
+                <label class="field"><span class="field-label">点赞</span><input id="stLike" type="number" min="0" placeholder="0" /></label>
+                <label class="field"><span class="field-label">评论</span><input id="stComment" type="number" min="0" placeholder="0" /></label>
+                <label class="field"><span class="field-label">分享</span><input id="stShare" type="number" min="0" placeholder="0" /></label>
+                <label class="field"><span class="field-label">完播率 %</span><input id="stFinish" type="number" min="0" max="100" placeholder="如 22" /></label>
+              </div>
+            </details>
+
+            <div class="composer-foot">
+              <button class="btn primary" id="btnAnalyze">
+                <span class="btn-label">开始诊断</span>
+                <span class="spinner" aria-hidden="true"></span>
+              </button>
+              <button class="btn quiet" id="btnSample">载入示例</button>
+            </div>
+            <p class="mode-hint" id="modeHint">未配置 AI 时使用本地规则评分，结果同样可执行。</p>
+          </div>
+
+          <div class="card guide-card">
+            <div class="card-head compact">
+              <div>
+                <span class="eyebrow">HOW / 评分怎么看</span>
+                <h2>六个维度分别在查什么</h2>
+              </div>
+            </div>
+            <div class="guide-list">
+              <div class="guide-item"><b>开场钩子</b><span>前 3 秒有没有给出「继续看下去」的理由：数字、冲突、损失感、反常识。</span></div>
+              <div class="guide-item"><b>信息密度</b><span>听完能不能记住一个点。数字、案例、具体场景，比形容词有用。</span></div>
+              <div class="guide-item"><b>情绪张力</b><span>有没有起伏。全是陈述句的内容，观众不会想转发。</span></div>
+              <div class="guide-item"><b>结构节奏</b><span>钩子—给货—收尾是否清楚。每 8–10 秒应该出现一个新结论。</span></div>
+              <div class="guide-item"><b>互动引导</b><span>结尾有没有告诉观众下一步做什么，而且门槛足够低。</span></div>
+              <div class="guide-item"><b>人设辨识度</b><span>不看名字，能不能听出是你。固定身份句和口头禅会加分。</span></div>
+            </div>
+            <p class="mode-hint">分低不代表内容差，代表「改哪个地方收益最大」已经指出来了。</p>
+          </div>
+          </div>
+
+          <div class="card result">
+            <div class="report-empty" id="reportEmpty">
+              <div class="empty-glyph" aria-hidden="true">
+                <span class="eg-line"></span>
+                <span class="eg-line"></span>
+                <span class="eg-line short"></span>
+                <span class="eg-dot"></span>
+              </div>
+              <h3>报告会出现在这里</h3>
+              <p>六个维度打分 → 指出问题 → 给出可直接替换的开场白和修改动作。</p>
+              <ul class="empty-points">
+                <li><b>评分</b>开场钩子 / 信息密度 / 情绪张力 / 结构节奏 / 互动引导 / 人设辨识度</li>
+                <li><b>改写</b>3 版开场 + 3 条标题 + 话题标签</li>
+                <li><b>跟进</b>一键加入改动清单，记录版本与数据变化</li>
+              </ul>
+            </div>
+            <div id="reportBody" class="report-body" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 02 改动跟进 ============ -->
+      <section class="view" id="view-track" hidden>
+        <div class="metric-row">
+          <div class="metric">
+            <span class="metric-k">跟进作品</span>
+            <strong id="mWorks">0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-k">平均分</span>
+            <strong id="mAvg">—</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-k">待改动作</span>
+            <strong id="mTodos">0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-k">已见效改动</span>
+            <strong id="mWins">0</strong>
+          </div>
+        </div>
+
+        <div class="track-grid">
+          <div class="card track-list">
+            <div class="card-head compact">
+              <div>
+                <span class="eyebrow">TRACK / 02</span>
+                <h2>作品列表</h2>
+              </div>
+            </div>
+            <div id="trackList" class="list-scroll"></div>
+            <div class="empty-inline" id="trackEmpty">
+              还没有跟进中的作品。去诊断台分析一条，点「加入跟进」。
+            </div>
+          </div>
+
+          <div class="card track-detail" id="trackDetail">
+            <div class="detail-empty">
+              <h3>选择左侧作品</h3>
+              <p>每改一次只动一个变量，记录改动前后的数据，你才知道是哪一个动作起了作用。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 03 人物蒸馏 ============ -->
+      <section class="view" id="view-persona" hidden>
+        <div class="persona-grid">
+          <div class="card persona-lib">
+            <div class="card-head compact">
+              <div>
+                <span class="eyebrow">PERSONA / 03</span>
+                <h2>人物库</h2>
+              </div>
+              <button class="btn ghost" id="btnNewPersona">新建蒸馏</button>
+            </div>
+            <div id="personaList" class="persona-list"></div>
+            <div class="empty-inline" id="personaEmpty">
+              还没有人物。把某个操盘手或对标博主的文案喂进来，蒸馏成一张能替你评审的人物卡。
+            </div>
+            <p class="mode-hint">蒸馏产物只存本机。人物卡不是复制某个人，而是提炼他的判断标准。</p>
+          </div>
+
+          <div class="persona-stage">
+            <div class="card" id="personaFormCard">
+              <div class="card-head">
+                <div>
+                  <span class="eyebrow">DISTILL</span>
+                  <h2>把一个内容人物蒸馏成人物卡</h2>
+                </div>
+                <span class="chip" id="corpusChip">0 字</span>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">人物名称 <em>必填</em></span>
+                  <input id="pName" type="text" placeholder="如 老周 / 某对标账号" />
+                </label>
+                <label class="field">
+                  <span class="field-label">身份定位</span>
+                  <input id="pIdentity" type="text" placeholder="如 知识赛道操盘手、8 年编导" />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
+                  <span class="field-label">赛道</span>
+                  <select id="pNiche">
+                    <option>知识口播</option>
+                    <option>美妆护肤</option>
+                    <option>美食探店</option>
+                    <option>剧情搞笑</option>
+                    <option>穿搭时尚</option>
+                    <option>母婴育儿</option>
+                    <option>健身运动</option>
+                    <option>数码测评</option>
+                    <option>生活 vlog</option>
+                    <option>职场成长</option>
+                    <option>其他</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span class="field-label">蒸馏强度</span>
+                  <select id="pDepth">
+                    <option value="standard">标准（3–5 个心智模型）</option>
+                    <option value="deep">深度（更多启发式与反模式）</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">语料 <em>必填</em></span>
+                <textarea id="pCorpus" rows="12" placeholder="把这个人多条视频的文案、访谈、直播口播、评论区观点粘进来，用空行分隔。
+
+建议 5 条以上、总计 800 字以上，蒸馏才会稳。语料越能代表他真实的判断方式，人物卡越准。"></textarea>
+              </label>
+              <div class="composer-foot">
+                <button class="btn primary" id="btnDistill">
+                  <span class="btn-label">开始蒸馏</span>
+                  <span class="spinner" aria-hidden="true"></span>
+                </button>
+                <button class="btn quiet" id="btnManualPersona">手动创建</button>
+              </div>
+              <p class="mode-hint" id="personaHint">蒸馏需要 AI 接口。没配置时可以先手动创建一张人物卡。</p>
+            </div>
+
+            <div class="card persona-result" id="personaResultCard" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 04 对标作者 ============ -->
+      <section class="view" id="view-bench" hidden>
+        <div class="bench-grid">
+          <div class="card bench-form">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">BENCH / 03</span>
+                <h2>添加对标作者</h2>
+              </div>
+            </div>
+            <label class="field">
+              <span class="field-label">作者名称</span>
+              <input id="bName" type="text" placeholder="如 阿May的护肤笔记" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">赛道</span>
+                <select id="bNiche">
+                  <option>知识口播</option>
+                  <option>美妆护肤</option>
+                  <option>美食探店</option>
+                  <option>剧情搞笑</option>
+                  <option>穿搭时尚</option>
+                  <option>母婴育儿</option>
+                  <option>健身运动</option>
+                  <option>数码测评</option>
+                  <option>生活 vlog</option>
+                  <option>职场成长</option>
+                  <option>其他</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">粉丝量</span>
+                <input id="bFans" type="text" placeholder="如 12.4w" />
+              </label>
+            </div>
+            <label class="field">
+              <span class="field-label">代表作 / 反复出现的结构</span>
+              <textarea id="bSignature" rows="4" placeholder="例：永远是「反常识结论 + 3 个对比镜头 + 一句呛人的收尾」，时长 35 秒左右。"></textarea>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">他们的开场方式</span>
+                <input id="bHook" type="text" placeholder="如 直接甩结果、先否定" />
+              </label>
+              <label class="field">
+                <span class="field-label">他们最强的一点</span>
+                <input id="bStrength" type="text" placeholder="如 节奏剪辑、选题贴近痛点" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">代表作播放（可选）</span>
+                <input id="bPlay" type="number" min="0" placeholder="如 86000" />
+              </label>
+              <label class="field">
+                <span class="field-label">代表作完播率 %（可选）</span>
+                <input id="bFinish" type="number" min="0" max="100" placeholder="如 38" />
+              </label>
+            </div>
+            <button class="btn primary full" id="btnAddBench">加入对标库</button>
+            <p class="mode-hint">建议存 3–5 个同量级作者。粉丝差 10 倍以上的，参考价值会打折。</p>
+          </div>
+
+          <div class="bench-right">
+            <div class="card compare-card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">GAP / 差距</span>
+                  <h2>我和他们差在哪</h2>
+                </div>
+              </div>
+              <div id="benchCompare" class="compare-body"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">LIBRARY / 库</span>
+                  <h2>对标作者</h2>
+                </div>
+                <button class="linkbtn danger" id="btnClearBench">清空</button>
+              </div>
+              <div id="benchList" class="bench-list"></div>
+              <div class="empty-inline" id="benchEmpty">对标库是空的。先加一个你天天刷到的同赛道作者。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 04 新手营 ============ -->
+      <section class="view" id="view-camp" hidden>
+        <div class="camp-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">BOOTCAMP / 04</span>
+                <h2>7 天启动清单</h2>
+              </div>
+              <span class="chip" id="campPct">0 / 7</span>
+            </div>
+            <div class="camp-bar"><span id="campBarFill"></span></div>
+            <div id="campTasks" class="camp-tasks"></div>
+            <p class="mode-hint">勾选状态会保存在本机。别跳步：第 1 天不做，后面全是空转。</p>
+          </div>
+
+          <div class="camp-side">
+            <div class="card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">MECHANISM</span>
+                  <h2>推荐机制 60 秒看懂</h2>
+                </div>
+              </div>
+              <ol class="flow-list">
+                <li><b>流量池接力</b><span>500 → 3000 → 1w → 5w。每一层看的是这一层的表现，不是总播放。</span></li>
+                <li><b>指标优先级</b><span>完播率 ≈ 3 秒留存 &gt; 互动率 &gt; 关注转化。新手先死在 3 秒。</span></li>
+                <li><b>前 3 秒定生死</b><span>它决定了 60% 的人会不会留下。开口第一句别自我介绍。</span></li>
+                <li><b>垂直度决定推给谁</b><span>今天美食明天数码，系统不知道把你推给谁。</span></li>
+                <li><b>发布后 1 小时</b><span>黄金窗口，回评论、看留存曲线，别发完就关掉。</span></li>
+              </ol>
+            </div>
+
+            <div class="card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">TRAPS</span>
+                  <h2>新手最容易踩的坑</h2>
+                </div>
+              </div>
+              <div class="trap-list">
+                <details><summary>一上来就纠结设备和画质</summary><p>手机 + 自然光就够跑完前 30 条。观众划走是因为内容没给理由，不是因为 4K 不够。</p></details>
+                <details><summary>每条都换赛道</summary><p>账号标签混乱，系统只能给你泛流量，泛流量留存最低。</p></details>
+                <details><summary>开头 5 秒还在自我介绍</summary><p>“大家好我是……”是留存杀手。把结论、冲突、损失感放到第一句。</p></details>
+                <details><summary>一条不火就删</summary><p>播放低不等于内容差，可能是标题或发布时间。先看 3 秒留存再决定。</p></details>
+                <details><summary>标题堆关键词</summary><p>堆满 30 字不如一句具体的话。标题的任务是让人点，不是让机器读懂。</p></details>
+                <details><summary>从不回评论</summary><p>评论区的互动会继续推流量，也会给你下一条的选题。</p></details>
+                <details><summary>只看播放量</summary><p>播放是结果。留存、互动率、关注转化才是你能改的动作。</p></details>
+                <details><summary>一次改五个地方</summary><p>改完数据变了也不知道为什么。一次只改一个变量，这是全部方法论。</p></details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ============ 设置弹层 ============ -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">CONFIG</span>
+        <h2 id="setTitle">接上大模型</h2>
+      </div>
+      <button class="iconbtn" data-close="1" aria-label="关闭">×</button>
+    </div>
+
+    <p class="modal-note">
+      需要任意 OpenAI 兼容接口。Key 只存在这台设备的浏览器里，不会上传到别处。
+      浏览器直连可能被跨域拦截，被拦时工具会自动回退到本地评分。
+    </p>
+
+    <label class="field">
+      <span class="field-label">服务商预设</span>
+      <select id="setProvider">
+        <option value="deepseek">DeepSeek</option>
+        <option value="moonshot">Moonshot (Kimi)</option>
+        <option value="qwen">通义千问（兼容模式）</option>
+        <option value="openai">OpenAI</option>
+        <option value="custom">自定义</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">Base URL</span>
+      <input id="setBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">模型</span>
+        <input id="setModel" type="text" placeholder="deepseek-chat" />
+      </label>
+      <label class="field">
+        <span class="field-label">API Key</span>
+        <input id="setKey" type="password" placeholder="sk-..." autocomplete="off" />
+      </label>
+    </div>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">语音识别模型（可选）</span>
+        <input id="setAsrModel" type="text" placeholder="如 whisper-1" />
+      </label>
+      <label class="field">
+        <span class="field-label">视觉识别模型（可选）</span>
+        <input id="setVisionModel" type="text" placeholder="如 qwen-vl-max" />
+      </label>
+    </div>
+    <p class="mode-hint" style="margin:-2px 0 12px">
+      填了才会启用「视频自动转写」和「画面字幕识别」，接口需与上面的 Base URL 属于同一服务商。留空时只能手动贴文案。
+    </p>
+    <label class="checkline">
+      <input id="setPersist" type="checkbox" checked />
+      <span>在这台设备上记住 Key（关闭则仅在本次会话有效）</span>
+    </label>
+
+    <div class="modal-foot">
+      <button class="btn quiet" id="btnTestAI">测试连接</button>
+      <button class="btn primary" id="btnSaveSettings">保存</button>
+    </div>
+    <p class="modal-status" id="testStatus"></p>
+  </div>
+</div>
+
+<div class="modal" id="personaManualModal" hidden>
+  <div class="modal-mask" data-mclose="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">MANUAL</span>
+        <h2 id="mpTitle">手动创建人物卡</h2>
+      </div>
+      <button class="iconbtn" data-mclose="1" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-note">
+      没有 AI 也能先建一张卡。每条占一行，心智模型用「｜」分隔标题和说明。评审标准会先用默认六维均分，之后接入 AI 可重新蒸馏覆盖。
+    </p>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">人物名称 <em>必填</em></span>
+        <input id="mpName" type="text" placeholder="如 老周" />
+      </label>
+      <label class="field">
+        <span class="field-label">身份定位</span>
+        <input id="mpIdentity" type="text" placeholder="如 8 年编导" />
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">心智模型 / 判断标准（每行：标题｜说明）</span>
+      <textarea id="mpModels" rows="4" placeholder="前 3 秒定生死｜开口不给结论，观众就划走
+钩子先给损失感｜先说会损失什么，再讲方法"></textarea>
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">坚持什么（每行一条）</span>
+        <textarea id="mpValues" rows="3" placeholder="只讲验证过的方法"></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">反感什么（每行一条）</span>
+        <textarea id="mpAnti" rows="3" placeholder="自我介绍式开场"></textarea>
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">语言特点（每行一条）</span>
+      <textarea id="mpVoice" rows="3" placeholder="爱用短句
+常说「说白了」"></textarea>
+    </label>
+    <div class="modal-foot">
+      <button class="btn quiet" data-mclose="1">取消</button>
+      <button class="btn primary" id="btnSaveManual">保存人物卡</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="shareModal" hidden>
+  <div class="modal-mask" data-sclose="1"></div>
+  <div class="modal-card share-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">SHARE / 分享</span>
+        <h2 id="shareTitle">报告长图</h2>
+      </div>
+      <button class="iconbtn" data-sclose="1" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-note">
+      手机上长按图片保存到相册，再发抖音/小红书；电脑可直接下载。图片在你的浏览器里生成，不会上传。
+    </p>
+    <div class="share-preview">
+      <img id="shareImg" alt="作品体检报告长图" />
+    </div>
+    <div class="modal-foot">
+      <button class="btn quiet" data-sclose="1">关闭</button>
+      <a class="btn primary" id="btnDownloadShare" download="doucoach-report.png">下载图片</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="video.js"></script>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
